@@ -32,7 +32,9 @@ CHEZMOI_REPO=${CHEZMOI_REPO:-git@github.com:esseivan/chezmoi.git}
 EMAIL=${EMAIL:-nicolas.esseiva@gmail.com}
 SSH_KEY=${SSH_KEY:-$HOME/.ssh/id_ed25519}
 DRY_RUN=${DRY_RUN:-0}      # forwarded to 'make setup' (preview, no installs)
-CHEZMOI_INIT_ARGS=${CHEZMOI_INIT_ARGS:-}   # e.g. --promptString answers for unattended runs
+# Extra 'chezmoi init' args for unattended runs; pre-seeding [data] in
+# ~/.config/chezmoi/chezmoi.toml also skips the prompts entirely.
+CHEZMOI_INIT_ARGS=${CHEZMOI_INIT_ARGS:-}
 BOOTSTRAP_PKGS=${BOOTSTRAP_PKGS:-make curl ca-certificates gnupg git openssh-client}
 
 CHEZMOI_SRC=$HOME/.local/share/chezmoi
@@ -106,8 +108,9 @@ if [ -d "$CHEZMOI_SRC/.git" ]; then
 	info "chezmoi source already initialized: $CHEZMOI_SRC"
 else
 	info "cloning $CHEZMOI_REPO (chezmoi init prompts once for the git identity)"
-	# shellcheck disable=SC2086  # word splitting of the extra args is intended
-	"$CHEZMOI_BIN" init $CHEZMOI_INIT_ARGS "$CHEZMOI_REPO" || die "chezmoi init failed"
+	# eval keeps quoted values intact, e.g. --promptString "Git user name=X Y"
+	eval "set -- $CHEZMOI_INIT_ARGS"
+	"$CHEZMOI_BIN" init "$@" "$CHEZMOI_REPO" || die "chezmoi init failed"
 fi
 [ -d "$SETUP_DIR" ] || die "clone succeeded but $SETUP_DIR is missing"
 
