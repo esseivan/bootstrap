@@ -37,8 +37,10 @@ DRY_RUN=${DRY_RUN:-0}      # forwarded to 'make setup' (preview, no installs)
 CHEZMOI_INIT_ARGS=${CHEZMOI_INIT_ARGS:-}
 BOOTSTRAP_PKGS=${BOOTSTRAP_PKGS:-make curl ca-certificates gnupg git openssh-client}
 
+# The source repo stores scripts under chezmoi names (executable_*), so make
+# must run from the applied working copy, not from the source directory.
 CHEZMOI_SRC=$HOME/.local/share/chezmoi
-SETUP_DIR=$CHEZMOI_SRC/setup-chezmoi
+SETUP_DIR=$HOME/setup-chezmoi
 CHEZMOI_BIN=$HOME/.local/bin/chezmoi
 
 #--- Helpers -------------------------------------------------------------------
@@ -50,8 +52,8 @@ die()  { err "$*"; exit 1; }
 read_tty() {
 	if [ -t 0 ]; then
 		read -r REPLY
-	elif [ -r /dev/tty ]; then
-		read -r REPLY < /dev/tty
+	elif { read -r REPLY < /dev/tty; } 2>/dev/null; then
+		:
 	else
 		read -r REPLY || die "stdin closed; cannot ask for confirmation"
 	fi
@@ -111,6 +113,10 @@ else
 	# eval keeps quoted values intact, e.g. --promptString "Git user name=X Y"
 	eval "set -- $CHEZMOI_INIT_ARGS"
 	"$CHEZMOI_BIN" init "$@" "$CHEZMOI_REPO" || die "chezmoi init failed"
+fi
+if [ ! -d "$SETUP_DIR" ]; then
+	info "materializing $SETUP_DIR (chezmoi apply)"
+	"$CHEZMOI_BIN" apply "$SETUP_DIR" || die "chezmoi apply $SETUP_DIR failed"
 fi
 [ -d "$SETUP_DIR" ] || die "clone succeeded but $SETUP_DIR is missing"
 
