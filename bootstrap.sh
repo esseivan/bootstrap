@@ -44,14 +44,14 @@ info() { printf '[bootstrap] %s\n' "$*"; }
 err()  { printf '[bootstrap] ERROR: %s\n' "$*" >&2; }
 die()  { err "$*"; exit 1; }
 
-# Read one line from the terminal even when stdin is not one (curl | bash).
+# Read one line from the terminal, or from piped stdin for unattended runs.
 read_tty() {
 	if [ -t 0 ]; then
 		read -r REPLY
 	elif [ -r /dev/tty ]; then
 		read -r REPLY < /dev/tty
 	else
-		die "no terminal to read from; run the script from an interactive shell"
+		read -r REPLY || die "stdin closed; cannot ask for confirmation"
 	fi
 }
 
